@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: blockchain-db
+    environment:
+      POSTGRES_DB: blockchain_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: blockchain-cache
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    container_name: blockchain-api
+    ports:
+      - "8080:8080"
+      - "9090:9090" # gRPC
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=blockchain_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+      - JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
